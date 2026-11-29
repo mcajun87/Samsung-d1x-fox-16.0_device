@@ -1,0 +1,43 @@
+name: copy-releases
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: copy releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC='mcajun87/android_device_samsung_d1x'
+          DST="${GITHUB_REPOSITORY}"
+          TARGET_BRANCH='fox_16.0'
+          rm -rf /tmp/rel && mkdir -p /tmp/rel
+          n=$(gh api "repos/$SRC/releases" --jq 'length')
+          echo "releases=$n"
+          for i in $(seq 0 $((n-1))); do
+            tag=$(gh api "repos/$SRC/releases" --jq ".[$i].tag_name")
+            name=$(gh api "repos/$SRC/releases" --jq ".[$i].name")
+            pre=$(gh api "repos/$SRC/releases" --jq ".[$i].prerelease")
+            draft=$(gh api "repos/$SRC/releases" --jq ".[$i].draft")
+            echo "== $tag =="
+            if gh release view "$tag" -R "$DST" >/dev/null 2>&1; then
+              echo "already exists, skip"
+              continue
+            fi
+            d="/tmp/rel/$tag"
+            mkdir -p "$d"
+            body="/tmp/rel/body-$i.md"
+            gh api "repos/$SRC/releases" --jq ".[$i].body" > "$body"
+            gh release download "$tag" -R "$SRC" -D "$d" --clobber
+            args=(--title "$name" --notes-file "$body" --target "$TARGET_BRANCH")
+            if [ "$pre" = "true" ]; then args+=(--prerelease); fi
+            if [ "$draft" = "true" ]; then args+=(--draft); fi
+            gh release create "$tag" -R "$DST" "${args[@]}" "$d"/*
+          done
+          echo "=== result ==="
+          gh api "repos/$DST/releases" --jq '.[] | .tag_name + " assets=" + (.assets|length|tostring)'
