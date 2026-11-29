@@ -19,7 +19,7 @@
 > beyond2lte / beyondx / d1 / d2s / d2x / f62 等）不在维护范围内，
 > 相关配置与文档已全部移除。
 
-公共配置树：[android_device_samsung_exynos9820-common](https://github.com/mcajun87/android_device_samsung_exynos9820-common)
+公共配置树：[android_device_samsung_exynos9820-common](https://github.com/mcajun87/Samsung-d1x-fox-16.0_exynos9820-common)
 
 ---
 
